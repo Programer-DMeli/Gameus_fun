@@ -1,0 +1,17 @@
+# Dependencias y build
+node_modules/
+dist/
+*.log
+
+# Entorno local
+.env
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+
+# Sistemas operativos
+.DS_Store

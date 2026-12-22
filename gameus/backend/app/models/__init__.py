@@ -1,0 +1,1 @@
+"""Modelos SQLAlchemy para la aplicación Gameus."""
