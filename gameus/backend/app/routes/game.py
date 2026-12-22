@@ -95,24 +95,26 @@ async def flip_card(request: FlipRequest):
     if request.index < 0 or request.index >= len(cards):
         raise HTTPException(status_code=400, detail="Índice fuera de rango")
     
-    # Si la carta ya está volteada o emparejada, no hacer nada
+    # Si la carta ya está volteada o emparejada, ignorar el clic
     if cards[request.index]["flipped"] or cards[request.index]["matched"]:
+        exposed = [c["id"] for c in state["cards"] if c["flipped"] and not c["matched"]]
         return {
             "card_state": "already",
             "matched": False,
-            "exposed": [c["id"] for c in state["cards"] if c["flipped"] and not c["matched"]],
+            "exposed": exposed,
             "moves": state["moves"],
             "time_elapsed": state["time_elapsed"],
+            "matched_count": len(state["matched"]),
         }
     
     # Voltear la carta
     cards[request.index]["flipped"] = True
     
     # Lógica de emparejamiento
-    exposed = [c["id"] for c in state["cards"] if c["flipped"] and not c["matched"]]
+    exposed = [c["id"] for c in cards if c["flipped"] and not c["matched"]]
     
     if len(exposed) == 1:
-        # Primera carta del turno - solo la que acabamos de voltear
+        # Primera carta del turno - sumar movimiento
         state["moves"] = state.get("moves", 0) + 1
     elif len(exposed) == 2:
         # Segunda carta del turno - verificar match
@@ -123,29 +125,38 @@ async def flip_card(request: FlipRequest):
         card2 = next(c for c in cards if c["id"] == card2_id)
         
         if card1["label"] == card2["label"]:
-            # ¡Match! Ambas cartas se quedan abiertas
+            # ¡Match! Ambas cartas se quedan abiertas permanentemente
             card1["matched"] = True
             card2["matched"] = True
-            state["matched"].extend([card1_id, card2_id])
+            # Actualizar lista de cartas matcheadas de la sesión
+            if card1_id not in state["matched"]:
+                state["matched"].append(card1_id)
+            if card2_id not in state["matched"]:
+                state["matched"].append(card2_id)
         else:
-            # No match - volver a cerrar (simulamos delay pequeño)
-            # En un caso real, esto se manejaría en el frontend con un delay
+            # No match - volver a cerrar ambas cartas después de un breve delay
             cards[card1_id]["flipped"] = False
             cards[card2_id]["flipped"] = False
     
     state["cards"] = cards
+    # Recalcular exposed: cartas volteadas que no estén matcheadas
     state["exposed"] = [c["id"] for c in cards if c["flipped"] and not c["matched"]]
     
-    # Guardar estado actualizado en Redis
+    # Guardar estado actualizado en Redis con TTL de 24 horas
     redis_client.setex(
         key,
-        86400,  # TTL de 24 horas
+        86400,
         json.dumps(state),
     )
+    
+    # Determinar si hubo match para esta jugada
+    just_matched = len(exposed) == 2 and \
+                   any(c["id"] in state["matched"] for c in cards if c["id"] in [card1_id, card2_id] if True)
     
     return {
         "card_state": "open",
         "matched": len(state["matched"]) > 0,
+        "just_matched": len(exposed) == 2 and card1["matched"] and card2["matched"],
         "exposed": state["exposed"],
         "moves": state["moves"],
         "time_elapsed": state["time_elapsed"],

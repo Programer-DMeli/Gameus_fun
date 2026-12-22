@@ -1,6 +1,7 @@
 import React from "react";
+//Permite seleccionar una categoría y navegar a la página de juego correspondiente
 
-export default function CategorySelector({ onSelectCategory }: { onSelectCategory: (category: string) => void }) {
+export default function CategorySelector({ onSelectCategory }) {
   const categories = ["animales", "paises", "ingles", "figuras", "frutas"];
 
   return (

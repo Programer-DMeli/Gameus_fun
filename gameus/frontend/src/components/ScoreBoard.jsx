@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function ScoreBoard({ scores }: { scores: any[] }) {
+export default function ScoreBoard({ scores }) {
   return (
     <div className="score-board">
       <h2>Tabla de Clasificación</h2>

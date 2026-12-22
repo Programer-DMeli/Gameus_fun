@@ -1,6 +1,12 @@
-import { Navigate } from "react-router-dom";
+
+import { useNavigate } from "react-router-dom";
 import CategorySelector from "../components/CategorySelector";
 
 export default function Home() {
-  return <CategorySelector onSelectCategory={/* navega a /game?category=... */} />;
+  return (
+    <div className="home-page">
+      <h1 className="home-title">Gameus - Memoria</h1>
+      <CategorySelector onSelectCategory={/* navega a /game?category=... */} />
+    </div>
+  );
 }

@@ -5,10 +5,12 @@ import GamePage from "./pages/GamePage";
 function App() {
   return (
     <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/game" element={<GamePage />} />
-      </Routes>
+      <div className="game-container">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/game" element={<GamePage />} />
+        </Routes>
+      </div>
     </Router>
   );
 }

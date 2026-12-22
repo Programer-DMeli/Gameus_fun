@@ -1,14 +1,10 @@
-version: "3.9"
-
 services:
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://backend:8000/api   # apunta al backend por nombre de servicio
+      - "5173:80"
     depends_on:
       - backend
     networks:
@@ -21,8 +17,10 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:password@db:5432/memorygame
-      - REDIS_URL=redis://redis:6379/0
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:[REDACTED]@db:5432/gameus}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      SECRET_KEY: ${SECRET_KEY:-cambiar-por-clave-segura}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
     depends_on:
       - db
       - redis
@@ -32,9 +30,9 @@ services:
   db:
     image: postgres:15-alpine
     environment:
-      - POSTGRES_DB=memorygame
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=password
+      POSTGRES_DB: gameus
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     volumes:
       - pg_data:/var/lib/postgresql/data
     networks:

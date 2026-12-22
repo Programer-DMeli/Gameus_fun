@@ -1,15 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
+import GameBoard from "../components/GameBoard";
 
 export default function GamePage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [cards, setCards] = useState<any[]>([]);
-  const [flipped, setFlipped] = useState<string[]>([]);
-  const [matched, setMatched] = useState<string[]>([]);
+  const [cardsState, setCardsState] = useState<any[]>([]); // Estado desde el backend
   const [moves, setMoves] = useState(0);
   const [timeElapsed, setTimeElapsed] = useState(0);
+  const [category, setCategory] = useState("");
   const [timerInterval, setTimerInterval] = useState<NodeJS.Timeout | null>(null);
-  const [category, setCategory] = useState<string>("");
 
   useEffect(() => {
     // Iniciar temporizador
@@ -25,11 +24,9 @@ export default function GamePage() {
     setCategory(cat);
     const response = await axios.post("/api/game/start", { category: cat });
     setSessionId(response.data.session_id);
-    setCards(response.data.cards);
+    setCardsState(response.data.cards);
     setMoves(0);
     setTimeElapsed(0);
-    setFlipped([]);
-    setMatched([]);
   };
 
   const handleFlip = async (index: number) => {
@@ -38,40 +35,37 @@ export default function GamePage() {
       index,
     });
 
-    setCards(response.data.cards);
-    setFlipped(response.data.exposed);
-    setMatched([...matched, ...response.data.matched ? response.data.exposed : []]);
+    // Actualizar estado completamente desde la respuesta del backend
+    // Esta es la fuente de verdad - evita inconsistencias locales
+    setCardsState(response.data.cards);
     setMoves(response.data.moves);
     setTimeElapsed(response.data.time_elapsed);
 
-    // Verificar si ganó
-    if (response.data.matched && response.data.exposed.length === cards.length) {
-      // Enviar puntuación
+    // Si todas las parejas están encontradas, enviar puntuación
+    if (response.data.cards.every((c: any) => c.matched)) {
       await axios.post("/api/score", {
         session_id: sessionId,
-        moves: moves,
-        time_seconds: timeElapsed,
+        moves: response.data.moves,
+        time_seconds: response.data.time_elapsed,
         user: "jugador1",
       });
     }
   };
 
+  useEffect(() => {
+    // Detectar cuándo el juego termina para mostrar mensaje
+    // (ya se maneja en handleFlip, pero este effect puede agregar UI future)
+  }, [cardsState.every((c: any) => c.matched)]);
+
   return (
     <div>
       <h1>Gameus - Memoria</h1>
       <p>Categoría: {category}</p>
-      <p>Movimientos: {moves} | Tiempo: {timeElapsed}s</p>
-      <div className="game-board">
-        {cards.map((card) => (
-          <div
-            key={card.id}
-            className={`card ${flipped.includes(card.id) || matched.includes(card.id) ? "flipped" : ""} ${card.matched ? "matched" : ""}`}
-            onClick={() => handleFlip(card.id)}
-          >
-            <span>{card.flipped || card.matched ? card.label : "📋"}</span>
-          </div>
-        ))}
+      <div className="game-info">
+        <p className="moves-label">Movimientos: <span className="moves-count">{moves}</span></p>
+        <p className="timer-label">Tiempo: <span className="timer-value">{timeElapsed}</span>s</p>
       </div>
+      <GameBoard cards={cardsState} onFlip={handleFlip} />
     </div>
   );
 }
