@@ -26,8 +26,10 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:[REDACTED]@db:5432/gameus}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      SECRET_KEY: ${SECRET_KEY:-cambiar-por-clave-segura}
+      SECRET_KEY: ${SECRET_KEY:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
     depends_on:
       db:
         condition: service_healthy

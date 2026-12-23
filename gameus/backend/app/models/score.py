@@ -1,5 +1,5 @@
 """Puntuación final, una por sesión de juego."""
-from sqlalchemy import Column, ForeignKey, Integer, String
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, String
 from app.db import Base
 
 class Score(Base):
@@ -11,3 +11,6 @@ class Score(Base):
     moves = Column(Integer, nullable=False)
     time_seconds = Column(Integer, nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    mode = Column(String(20), nullable=False, server_default="memory")
+    word_ids = Column(JSON, nullable=False, server_default="[]")
+    completed_at = Column(DateTime(timezone=True), nullable=True)

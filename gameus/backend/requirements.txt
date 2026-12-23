@@ -6,3 +6,4 @@ redis
 pydantic
 python-dotenv
 pyjwt
+webauthn==3.1.0

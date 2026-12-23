@@ -14,7 +14,8 @@ class PostgresResults:
     def to_result(score: Score) -> Result:
         return Result(id=score.id, session_id=score.session_id, category=score.category,
                       user=score.user, moves=score.moves, time_seconds=score.time_seconds,
-                      user_id=score.user_id)
+                      user_id=score.user_id, mode=score.mode, word_ids=tuple(score.word_ids),
+                      completed_at=score.completed_at)
 
     def find(self, session_id: str) -> Result | None:
         score = self.db.query(Score).filter_by(session_id=session_id).first()
@@ -23,7 +24,8 @@ class PostgresResults:
     def save_once(self, result: Result) -> Result:
         score = Score(session_id=result.session_id, category=result.category,
                       user=result.user, moves=result.moves, time_seconds=result.time_seconds,
-                      user_id=result.user_id)
+                      user_id=result.user_id, mode=result.mode, word_ids=list(result.word_ids),
+                      completed_at=result.completed_at)
         self.db.add(score)
         try:
             self.db.commit()
@@ -36,6 +38,6 @@ class PostgresResults:
         return self.to_result(score)
 
     def leaderboard(self, category: str) -> list[Result]:
-        scores = (self.db.query(Score).filter_by(category=category)
+        scores = (self.db.query(Score).filter_by(category=category, mode="memory")
                   .order_by(Score.moves, Score.time_seconds, Score.id).limit(20).all())
         return [self.to_result(score) for score in scores]

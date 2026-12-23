@@ -1,7 +1,5 @@
-"""Autenticación JWT y verificación de credenciales."""
-import hashlib
-import hmac
-import secrets
+"""Adaptador de autenticación JWT, compatible con los tokens anteriores."""
+import math
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -10,44 +8,22 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.adapters.outbound.redis.client import redis_client
+from app.adapters.outbound.security.passwords import hash_password, is_legacy_password, verify_password
 from app.configs.settings import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.db import get_db
 from app.models.user import User
 
-security = HTTPBearer()
 optional_security = HTTPBearer(auto_error=False)
-PASSWORD_SCHEME = "pbkdf2_sha256"
-PASSWORD_ITERATIONS = 600_000
 
 
 class TokenData:
-    def __init__(self, sub: str, exp: datetime, iat: datetime, jti: str):
+    def __init__(self, sub: str, exp: datetime, iat: datetime, jti: str, user_id: int | None = None):
         self.sub = sub
         self.exp = exp
         self.iat = iat
         self.jti = jti
-
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PASSWORD_ITERATIONS)
-    return f"{PASSWORD_SCHEME}${PASSWORD_ITERATIONS}${salt.hex()}${digest.hex()}"
-
-
-def is_legacy_password(stored: str) -> bool:
-    return not stored.startswith(f"{PASSWORD_SCHEME}$")
-
-
-def verify_password(password: str, stored: str) -> bool:
-    if is_legacy_password(stored):
-        # Compatibilidad con cuentas creadas antes de incorporar el hash.
-        return hmac.compare_digest(password.encode(), stored.encode())
-    try:
-        _, iterations, salt, expected = stored.split("$")
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(iterations))
-        return hmac.compare_digest(digest.hex(), expected)
-    except ValueError:
-        return False
+        self.user_id = user_id
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
@@ -61,6 +37,10 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
+def create_user_token(user_id: int) -> str:
+    return create_access_token({"sub": str(user_id), "subject_type": "user_id"})
+
+
 def unauthorized(detail="Token inválido"):
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail,
                          headers={"WWW-Authenticate": "Bearer"})
@@ -70,11 +50,17 @@ def decode_token(token: str) -> TokenData:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM],
                              options={"require": ["sub", "exp", "iat", "jti"]})
+        user_id = None
+        if payload.get("subject_type") == "user_id":
+            user_id = int(payload["sub"])
+            if user_id <= 0 or str(user_id) != payload["sub"]:
+                raise ValueError("Invalid subject")
         return TokenData(
             sub=payload["sub"],
             exp=datetime.fromtimestamp(payload["exp"], timezone.utc),
             iat=datetime.fromtimestamp(payload["iat"], timezone.utc),
             jti=payload["jti"],
+            user_id=user_id,
         )
     except jwt.ExpiredSignatureError:
         raise unauthorized("El token ha expirado")
@@ -82,13 +68,27 @@ def decode_token(token: str) -> TokenData:
         raise unauthorized()
 
 
-def get_token_from_request(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
+def revoke_access_token(token: str):
+    data = decode_token(token)
+    ttl = max(1, math.ceil((data.exp - datetime.now(timezone.utc)).total_seconds()))
+    redis_client.set(f"gameus:auth:revoked:{data.jti}", "1", ex=ttl)
+
+
+def get_token_from_request(credentials: HTTPAuthorizationCredentials | None = Depends(optional_security)) -> str:
+    if credentials is None:
+        raise unauthorized()
     return credentials.credentials
 
 
 def find_token_user(token: str, db: Session) -> User:
     token_data = decode_token(token)
-    user = db.query(User).filter_by(email=token_data.sub).first()
+    if redis_client.exists(f"gameus:auth:revoked:{token_data.jti}"):
+        raise unauthorized("La sesión ha finalizado")
+    if token_data.user_id is not None:
+        user = db.get(User, token_data.user_id)
+    else:
+        # Los JWT emitidos antes del hito 5 identificaban la cuenta por correo.
+        user = db.query(User).filter_by(email=token_data.sub).first()
     if user is None or not user.is_active:
         raise unauthorized()
     return user
@@ -104,3 +104,9 @@ def get_optional_user(
             raise unauthorized()
         return None
     return find_token_user(credentials.credentials, db)
+
+
+def get_required_user(user: User | None = Depends(get_optional_user)) -> User:
+    if user is None:
+        raise unauthorized("Inicia sesión para acceder a tu cuenta")
+    return user

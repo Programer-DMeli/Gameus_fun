@@ -12,10 +12,26 @@ class Card:
     label: str
     flipped: bool = False
     matched: bool = False
+    pair_id: str | None = None
+    kind: str | None = None
 
     @property
     def visible_label(self) -> str | None:
         return self.label if self.flipped or self.matched else None
+
+    @property
+    def pair_key(self) -> str:
+        # Las sesiones antiguas de memoria guardaban únicamente la etiqueta.
+        return self.pair_id if self.pair_id is not None else self.label
+
+
+@dataclass(frozen=True)
+class Pair:
+    id: str
+    first_label: str
+    second_label: str
+    first_kind: str | None = None
+    second_kind: str | None = None
 
 
 @dataclass
@@ -28,13 +44,25 @@ class Game:
     finished_at: float | None = None
     hide_at: float | None = None
     user_id: int | None = None
+    mode: str = "memory"
 
     @classmethod
     def start(cls, session_id, category, labels, now, user_id=None):
-        deck = list(labels) * 2
+        pairs = [Pair(label, label, label) for label in labels]
+        return cls.start_pairs(session_id, category, pairs, now, user_id)
+
+    @classmethod
+    def start_pairs(cls, session_id, category, pairs, now, user_id=None, mode="memory"):
+        deck = []
+        for pair in pairs:
+            deck.extend([
+                (pair.id, pair.first_label, pair.first_kind),
+                (pair.id, pair.second_label, pair.second_kind),
+            ])
         random.shuffle(deck)
-        cards = [Card(id=index, label=label) for index, label in enumerate(deck)]
-        return cls(session_id, category, cards, now, user_id=user_id)
+        cards = [Card(id=index, label=label, pair_id=pair_id, kind=kind)
+                 for index, (pair_id, label, kind) in enumerate(deck)]
+        return cls(session_id, category, cards, now, user_id=user_id, mode=mode)
 
     @property
     def completed(self) -> bool:
@@ -66,13 +94,19 @@ class Game:
             return
 
         self.moves += 1
-        if exposed[0].label == exposed[1].label:
+        if exposed[0].pair_key == exposed[1].pair_key:
             for card in exposed:
                 card.matched = True
             if all(card.matched for card in self.cards):
                 self.finished_at = now
         else:
             self.hide_at = now + 1
+
+    @property
+    def matched_word_ids(self) -> tuple[str, ...]:
+        if self.mode != "vocabulary":
+            return ()
+        return tuple(sorted({card.pair_id for card in self.cards if card.matched and card.pair_id is not None}))
 
     def elapsed_seconds(self, now: float) -> int:
         end = self.finished_at if self.finished_at is not None else now

@@ -5,25 +5,36 @@ from sqlalchemy import text
 
 from app.adapters.inbound.http.dependencies import redis_client
 from app.adapters.inbound.http.errors import register_error_handlers
-from app.adapters.outbound.postgres.migrations.v001_score_owner import upgrade
+from app.adapters.outbound.postgres.migrations import v001_score_owner, v002_riddles, v003_vocabulary, v004_progress
 from app.db import Base, engine
 from app.models.score import Score
 from app.models.user import User
+from app.models.riddle import RiddleAttempt, RiddleContent
+from app.models.passkey import PasskeyCredential
+from app.models.vocabulary import SavedWord, VocabularyCollection, VocabularyWord
 
 #Importación de routers para las rutas de la API
 from app.routes.auth import router as auth_router
 from app.routes.categories import router as categories_router
 from app.routes.game import router as game_router
+from app.routes.progress import router as progress_router
+from app.routes.passkeys import router as passkeys_router
+from app.routes.riddles import router as riddles_router
 from app.routes.scores import router as scores_router
+from app.routes.vocabulary import router as vocabulary_router
 
 app = FastAPI(
-    title="Gameus API", version="1.0.0", description="API para la aplicación web de memoria Gameus"
+    title="Gameus API", version="1.0.0", description="API para los juegos de microaprendizaje de Gameus"
 )
 
 app.include_router(auth_router, tags=["Authentication"])
 app.include_router(categories_router, tags=["Categories"])
 app.include_router(game_router)
 app.include_router(scores_router)
+app.include_router(riddles_router)
+app.include_router(vocabulary_router)
+app.include_router(progress_router)
+app.include_router(passkeys_router)
 register_error_handlers(app)
 
 
@@ -31,7 +42,10 @@ register_error_handlers(app)
 def initialize_database():
     with engine.begin() as connection:
         Base.metadata.create_all(bind=connection)
-        upgrade(connection)
+        v001_score_owner.upgrade(connection)
+        v002_riddles.upgrade(connection)
+        v003_vocabulary.upgrade(connection)
+        v004_progress.upgrade(connection)
 
 
 @app.get("/health")

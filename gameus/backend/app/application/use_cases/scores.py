@@ -1,4 +1,6 @@
 """Registro de resultados derivados exclusivamente de partidas completadas."""
+from datetime import datetime, timezone
+
 from app.application.ports.memory import ResultRepository
 from app.application.use_cases.memory import MemoryGames
 from app.domain.memory.errors import GameNotCompleted, SessionForbidden
@@ -23,6 +25,9 @@ class MemoryScores:
                 moves=game.moves,
                 time_seconds=game.elapsed_seconds(self.games.clock()),
                 user_id=game.user_id,
+                mode=game.mode,
+                word_ids=game.matched_word_ids,
+                completed_at=datetime.fromtimestamp(game.finished_at, timezone.utc),
             ))
         if existing.user_id is not None and existing.user_id != user_id:
             raise SessionForbidden()

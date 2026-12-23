@@ -6,7 +6,7 @@ from collections.abc import Callable
 from app.application.ports.memory import SessionRepository
 from app.domain.memory.catalog import CATEGORIES
 from app.domain.memory.errors import InvalidCategory
-from app.domain.memory.game import Game
+from app.domain.memory.game import Game, Pair
 
 
 class MemoryGames:
@@ -19,6 +19,11 @@ class MemoryGames:
         if category not in CATEGORIES:
             raise InvalidCategory()
         game = Game.start(str(uuid.uuid4()), category, CATEGORIES[category], self.clock(), user_id)
+        self.sessions.create(game)
+        return game
+
+    def start_vocabulary(self, category: str, pairs: list[Pair], user_id: int | None = None) -> Game:
+        game = Game.start_pairs(str(uuid.uuid4()), category, pairs, self.clock(), user_id, mode="vocabulary")
         self.sessions.create(game)
         return game
 
