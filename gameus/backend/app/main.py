@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from app.adapters.inbound.http.dependencies import redis_client
 from app.adapters.inbound.http.errors import register_error_handlers
-from app.adapters.outbound.postgres.migrations import v001_score_owner, v002_riddles, v003_vocabulary, v004_progress
+from app.adapters.outbound.postgres.migrations import v001_score_owner, v002_riddles, v003_vocabulary, v004_progress, v005_hash_legacy_passwords
 from app.db import Base, engine
 from app.models.score import Score
 from app.models.user import User
@@ -46,6 +46,16 @@ def initialize_database():
         v002_riddles.upgrade(connection)
         v003_vocabulary.upgrade(connection)
         v004_progress.upgrade(connection)
+        v005_hash_legacy_passwords.upgrade(connection)
+
+
+@app.middleware("http")
+async def protect_api_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.get("/health")

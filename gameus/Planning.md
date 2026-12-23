@@ -1,6 +1,6 @@
 # Gameus — Planificación del MVP
 
-**Estado:** hitos 0 y 1 implementados y verificados. Continúa la planificación de los hitos 2 a 6.
+**Estado:** hitos 0, 1, 2, 3, 4 y 5 implementados y verificados. Queda pendiente el hito 6 de validación del MVP.
 
 ## 1. Visión y alcance
 
@@ -133,19 +133,27 @@ Las solicitudes se realizarán desde el frontend mediante rutas relativas `/api/
 |---|---|---|---|
 | GET | `/api/categories` | Existente | Listar categorías de memoria. |
 | GET | `/api/categories/{category}` | Existente | Consultar los contenidos de una categoría. |
-| POST | `/api/game/start` | Existente, ampliable | Crear sesión de juego; inicialmente recibe `category`. Se añadirá un modo de vocabulario opcional conservando el modo de memoria por defecto. |
+| POST | `/api/game/start` | Implementado, ampliado | Crear una sesión con `category` y modo opcional `vocabulary`. Por defecto utiliza el modo de memoria visual. |
 | POST | `/api/game/flip` | Existente | Recibir `session_id` e `index` y devolver el estado público actualizado. |
 | GET | `/api/game/status/{session_id}` | Existente | Consultar y recuperar sesión activa. |
 | POST | `/api/scores` | Existente, por reforzar | Registrar un resultado final a partir de la sesión verificada. Asociarlo al usuario autenticado cuando corresponda. |
 | GET | `/api/scores/{category}` | Existente | Consultar la clasificación de memoria por categoría. |
 | POST | `/api/auth/register`, `/api/auth/login` | Existentes | Alta y acceso a la cuenta. |
-| GET | `/api/auth/me` | Existente | Consultar la identidad de la sesión. |
-| POST | `/api/riddles/start` | Planificado | Entregar un acertijo y crear un intento sin revelar la respuesta. |
-| POST | `/api/riddles/answer` | Planificado | Validar respuesta, mostrar explicación y registrar el intento completado. |
-| GET | `/api/vocabulary/collections` | Planificado | Consultar colecciones de palabras por categoría y nivel. |
-| GET | `/api/vocabulary/words/{word_id}` | Planificado | Consultar la ficha, definición y ejemplo de una palabra. |
-| GET / POST | `/api/vocabulary/saved` | Planificado | Consultar o guardar palabras de la cuenta autenticada. |
-| GET | `/api/progress/me` | Planificado | Consultar el resumen y el historial personal autenticado. |
+| GET | `/api/auth/me` | Implementado, ampliado | Consultar la identidad de la sesión, incluido el ID estable de cuenta. |
+| POST | `/api/auth/logout` | Implementado | Revocar la sesión JWT actual. |
+| GET | `/api/auth/passkeys` | Implementado | Consultar las llaves de acceso propias. |
+| POST | `/api/auth/passkeys/options`, `/api/auth/passkeys/verify` | Implementados | Iniciar y verificar el registro WebAuthn de una credencial. |
+| POST | `/api/auth/passkeys/{id}/revoke` | Implementado | Revocar una llave propia previa confirmación de contraseña. |
+| GET | `/api/riddles` | Implementado | Listar el catálogo y filtrar por tema y dificultad. |
+| POST | `/api/riddles/start` | Implementado | Entregar un acertijo y crear un intento sin revelar la respuesta. |
+| POST | `/api/riddles/answer` | Implementado | Validar respuesta, mostrar explicación y registrar el intento completado. |
+| GET | `/api/riddles/status/{attempt_id}` | Implementado | Recuperar un intento pendiente o su respuesta definitiva. |
+| GET | `/api/vocabulary/collections` | Implementado | Consultar colecciones de palabras por lengua y nivel. |
+| GET | `/api/vocabulary/collections/{collection_id}` | Implementado | Explorar las palabras de una colección. |
+| GET | `/api/vocabulary/words/{word_id}` | Implementado | Consultar la ficha, definición y ejemplo de una palabra. |
+| GET / POST | `/api/vocabulary/saved` | Implementado | Consultar o guardar palabras de la cuenta autenticada. |
+| DELETE | `/api/vocabulary/saved/{word_id}` | Implementado | Quitar una palabra de la biblioteca personal. |
+| GET | `/api/progress/me` | Implementado | Consultar estadísticas, historial paginado, mejores marcas y palabras de la cuenta. |
 
 ### Flujos principales
 
@@ -215,16 +223,79 @@ El [contrato HTTP](Contrato_HTTP.md) documenta las solicitudes, respuestas, esta
 - [x] Hito 0. Compose, los cuatro healthchecks, el acceso al frontend y a Swagger, la autenticación y las partidas de todas las categorías se comprobaron con los servicios en ejecución.
 - [x] Hito 1. Las pruebas de dominio y casos de uso con repositorios en memoria y las pruebas con Redis y PostgreSQL reales finalizaron correctamente. Se comprobó la reanudación de una partida anterior y la migración con datos existentes.
 
+### Avance del hito 2
+
+- [x] Inicio responsive con degradado morado/turquesa, conexiones neuronales, tipografía Nunito Sans alojada localmente y cuatro tarjetas ilustradas.
+- [x] Navegación mediante cápsula con indicador de 200 ms, rutas independientes y acceso desde las tarjetas. El modo claro, el oscuro y la preferencia del sistema se conservan entre visitas.
+- [x] Selector de categorías conectado a la API, tablero accesible, contador de movimientos, tiempo, parejas encontradas, estados de carga/error y opción de reintento.
+- [x] Partida completa con puntuación persistida y recompensa visual de dos segundos tras confirmación del backend. La versión con movimiento reducido utiliza un cambio de color estático.
+- [x] Rutas de Acertijos, Diccionario dinámico y Mi progreso disponibles con su presentación y estado de preparación para los hitos 3, 4 y 5.
+- [x] Compilación de Vite y publicación con Nginx. CSP comprobada inicialmente en modo Report-Only y posteriormente aplicada en la versión servida por Docker.
+
+Las portadas originales se generaron con ImageGen y se optimizaron en WebP de 768 × 576 px dentro de `frontend/src/assets/covers/` (134 KB en conjunto). Se usó fotografía editorial de estudio de objetos físicos, luz natural, composición centrada, fondo desaturado, sombras realistas y ausencia de texto de interfaz o logotipos.
+
+| Archivo | Motivo de generación |
+|---|---|
+| `memoria.webp` | Cartas físicas de memoria con parejas de animales y figuras, en lavanda y marfil. |
+| `acertijos.webp` | Cubo de piezas de madera y piedra entrelazadas, en azul desaturado y beige cálido. |
+| `diccionario.webp` | Diccionario abierto, lupa y bloques de letras, en verde salvia y crema. |
+| `progreso.webp` | Escalera de bloques de madera, estrella y dial, en turquesa y tonos neutros cálidos. |
+
+**Comprobación del hito 2.** El frontend se verificó en Edge con Playwright, usando anchos de 320, 390, 420, 768, 1024 y 1440 px. Se comprobaron las rutas y los temas, la navegación por teclado, el foco de los diálogos, una partida completa con reanudación y recuperación de errores, la interacción táctil y la persistencia de la puntuación. Las pruebas automáticas de axe-core en las seis rutas y ambos temas no detectaron infracciones de las reglas WCAG evaluadas. El contraste de los textos sobre los extremos del degradado se comprobó por cálculo, porque la herramienta requería revisión manual de esos fondos.
+
+La auditoría de npm detectó cuatro avisos en dependencias anteriores del frontend (Vite, esbuild y React Router). Su revisión corresponde a la validación de seguridad del MVP.
+
+### Avance del hito 3
+
+- [x] Catálogo inicial de doce acertijos en español, repartidos entre lógica, patrones, secuencias y deducción, con los niveles básico e intermedio.
+- [x] Dominio de acertijos e intentos, casos de uso, puertos de repositorio e inyección de los adaptadores PostgreSQL y HTTP.
+- [x] Persistencia de contenidos e intentos en PostgreSQL. La migración `v002_riddles` carga el catálogo una sola vez por identificador. Los intentos guardan identidad autenticada cuando corresponde, opción seleccionada, corrección y tiempos.
+- [x] Validación atómica de respuestas. La explicación y la opción correcta se revelan únicamente al completar. Las respuestas repetidas recuperan el resultado, y el cambio de respuesta de un intento ya completado produce un conflicto.
+- [x] Módulo `/acertijos` con catálogo filtrable, selector de respuesta accesible, explicación, reanudación, recuperación ante errores y recompensa neuronal de finalización.
+
+El [contrato HTTP](Contrato_HTTP.md) incluye las operaciones de acertijos y la recuperación de intentos. La interfaz permite resolver retos como invitado. Los endpoints también aceptan la identidad JWT de las cuentas existentes para conservar su actividad de manera vinculada al usuario.
+
+**Comprobación del hito 3.** Pasaron cuatro pruebas de dominio y aplicación con repositorios en memoria, tres pruebas integradas de acertijos contra PostgreSQL y las pruebas de regresión de memoria. Se comprobó en Edge con Playwright la resolución correcta e incorrecta, los filtros, la reanudación, el foco por teclado, la interacción táctil y la recuperación cuando una respuesta se guardó pero el cliente perdió la conexión. Las comprobaciones de axe-core de las pantallas de acertijos en los temas disponibles no detectaron infracciones de las reglas ejecutadas. La comprobación automática del contraste sobre fondos degradados requiere revisión manual, como en el hito 2.
+
+### Avance del hito 4
+
+- [x] Tres colecciones iniciales y dieciocho palabras curadas con significado, definición y ejemplo. Dos colecciones están en español y una reúne vocabulario básico de inglés.
+- [x] Dominio de palabras y colecciones, casos de uso, puertos y adaptadores PostgreSQL e HTTP independientes.
+- [x] Modo de vocabulario del motor de memoria. Las cartas se emparejan por `pair_id` interno y la ficha del término aparece al confirmar la pareja.
+- [x] Exploración de colecciones, guardado y eliminación de palabras mediante una cuenta JWT, y repaso de hasta seis parejas guardadas.
+- [x] Resultados persistidos por sesión, con modalidad y palabras aprendidas verificables. La migración `v003_vocabulary` incorpora el catálogo y los campos de resultado preservando las puntuaciones previas.
+
+La interfaz del diccionario reutiliza el tema compartido, el tablero y la recompensa neuronal, e incluye acceso y registro de cuenta desde la biblioteca personal. Las partidas de colecciones están disponibles para invitados. Las palabras guardadas y el repaso personal requieren autenticación. Las partidas iniciadas como invitado conservan esa identidad aunque su jugador se autentique para guardar una palabra.
+
+El [contrato HTTP](Contrato_HTTP.md) documenta las operaciones de exploración, práctica y biblioteca, así como el registro de palabras aprendidas en las puntuaciones.
+
+**Comprobación del hito 4.** Pasaron tres pruebas de dominio y aplicación del vocabulario, dos pruebas integradas de diccionario contra Redis y PostgreSQL, y las pruebas de regresión de memoria y acertijos. Se comprobó la migración repetible del catálogo y la conservación de los datos existentes. En Edge con Playwright se completó una partida semántica, se recuperó tras recargar la página, se consultó una ficha y se guardó la palabra después de registrar una cuenta. También se verificaron el repaso autenticado, la persistencia al cerrar e iniciar sesión, la eliminación de palabras, la interacción táctil y la adaptación desde 320 hasta 1440 px. Las comprobaciones de axe-core de las pantallas probadas finalizaron sin infracciones de las reglas ejecutadas, con el contraste sobre degradados sujeto a revisión manual.
+
+### Avance del hito 5
+
+- [x] Autenticación compartida desde la cabecera y los módulos. Las partidas e intentos nuevos se vinculan al ID estable de la cuenta autenticada y las sesiones iniciadas como invitado conservan su identidad hasta finalizar.
+- [x] Dominio de cuentas y progreso, casos de uso, puertos y adaptadores HTTP, PostgreSQL, Redis y seguridad. El historial y las estadísticas se calculan a partir de resultados persistidos, con acceso limitado a su propietario.
+- [x] Historial paginado de partidas e intentos completados, mejores marcas por modalidad y categoría, tiempo de práctica, porcentaje de aciertos y palabras aprendidas sin duplicados y guardadas.
+- [x] Panel `/progreso` con estados de invitado, carga, error y cuenta sin actividad. Comparte el diseño visual, los temas y la adaptación responsive de Gameus.
+- [x] Migración `v004_progress` con fecha de finalización nullable e índices de historial. Las puntuaciones antiguas conservan sus datos y muestran fecha no registrada cuando corresponde.
+- [x] Registro WebAuthn, listado y revocación de llaves de acceso propias. El registro utiliza contraseña de confirmación, un desafío de cinco minutos ligado a la cuenta y sesión JWT, y verificación del origen, RP ID y respuesta del autenticador. El acceso mediante passkeys pertenece a la futura autenticación pública.
+
+El cierre de sesión revoca el JWT en Redis hasta su expiración. La configuración local utiliza una clave aleatoria de al menos 32 bytes fuera de Git. Durante este hito se sustituyó la clave local anterior y los usuarios deben iniciar sesión nuevamente. Las cuentas, los resultados y las bibliotecas permanecen en PostgreSQL.
+
+El [contrato HTTP](Contrato_HTTP.md) incluye las nuevas consultas, sesiones y operaciones WebAuthn.
+
+**Comprobación del hito 5.** Pasaron las cuatro pruebas independientes de cuentas y progreso, las dos pruebas integradas del hito y las regresiones de memoria, acertijos y vocabulario. En Edge con Playwright se verificaron la actividad de invitado y autenticada, las estadísticas, el aislamiento entre cuentas, la revocación de JWT, el historial persistido, el estado de error y reintento, los temas y la adaptación desde 320 hasta 1440 px. Se registró y revocó una llave WebAuthn mediante un autenticador virtual con verificación de usuario. Axe-core no detectó infracciones en las reglas ejecutadas, con los fondos degradados sujetos a comprobación manual de contraste.
+
 ### Verificación funcional
 
 - [x] El frontend genera su compilación de Vite y Nginx la sirve en `http://localhost:5173`.
 - [x] FastAPI responde en `/health` y Swagger en `http://localhost:8000/docs`.
 - [x] La lógica de dominio se prueba de forma independiente de FastAPI, PostgreSQL y Redis.
-- [ ] Las cartas ocultas y respuestas de acertijos no revelan la solución antes de tiempo; se gestionan solicitudes repetidas, inválidas o simultáneas.
-- [ ] Las cuatro funcionalidades están disponibles en la navegación y tienen estados de carga, error y vacío definidos.
+- [x] Las cartas ocultas y respuestas de acertijos no revelan la solución antes de tiempo; se gestionan solicitudes repetidas, inválidas o simultáneas.
+- [x] Las cuatro funcionalidades están disponibles en la navegación y tienen estados de carga, error y vacío definidos.
 - [x] Los volúmenes almacenan correctamente resultados y sesiones; las partidas activas se pueden reanudar durante el TTL.
-- [ ] PostgreSQL conserva el resultado una sola vez por intento o sesión completada y el progreso coincide con los datos guardados.
-- [ ] Se puede jugar con teclado y táctil; están disponibles los temas, el foco visible y el movimiento reducido.
+- [x] PostgreSQL conserva el resultado una sola vez por intento o sesión completada y el progreso coincide con los datos guardados.
+- [x] Se puede jugar con teclado y táctil; están disponibles los temas, el foco visible y el movimiento reducido.
 - [ ] El MVP funciona gratuitamente. Se puede medir el uso recurrente y el interés por el futuro plan Plus sin comprometer los datos personales.
 
 ### Comandos de comprobación con Docker Compose
