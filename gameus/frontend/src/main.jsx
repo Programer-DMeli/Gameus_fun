@@ -1,4 +1,4 @@
-
+import "@fontsource-variable/nunito-sans";
 import "./assets/styles.css";
 
 import { createRoot } from "react-dom/client";
