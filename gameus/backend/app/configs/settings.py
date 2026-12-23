@@ -11,6 +11,8 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://postgres:password@db:5432/memorygame",
 )
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # Configuración de Redis
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")

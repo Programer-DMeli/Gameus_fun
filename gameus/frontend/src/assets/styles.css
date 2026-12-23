@@ -250,6 +250,9 @@ img {
 }
 
 .card {
+  border: none;
+  padding: 0;
+  background: transparent;
   position: relative;
   width: 100%;
   aspect-ratio: 1;
@@ -259,6 +262,7 @@ img {
 
 .card-inner {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   text-align: center;
@@ -272,13 +276,14 @@ img {
   transform: rotateY(180deg) rotateX(0);
 }
 
-.card:not(.matched):hover .card-inner {
+.card:not(.matched):not(.flipped):hover .card-inner {
   transform: rotateY(15deg);
 }
 
 .card-back,
 .card-front {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
@@ -287,6 +292,11 @@ img {
   align-items: center;
   justify-content: center;
   font-size: 2rem;
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--secondary-color);
+  outline-offset: 3px;
 }
 
 .card-back {

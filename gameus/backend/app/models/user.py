@@ -1,6 +1,6 @@
 """Modelo base SQLAlchemy para Gameus."""
 
-from backend.app.db import Base
+from app.db import Base
 from sqlalchemy import Column, Integer, String, DateTime
 from datetime import datetime
 

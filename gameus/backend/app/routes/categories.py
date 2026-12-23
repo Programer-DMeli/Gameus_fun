@@ -1,26 +1,16 @@
-"""Endpoints de categorías para la API de Gameus."""
-
+"""Endpoints de categorías de memoria."""
 from fastapi import APIRouter
+
+from app.domain.memory.catalog import CATEGORIES
 
 router = APIRouter(prefix="/api/categories", tags=["categories"])
 
-@router.get("")
-async def list_categories():
-    """Listar todas las categorías disponibles."""
-    return ["animales", "paises", "ingles", "figuras", "frutas"]
 
-@router.get("/{category}")
-async def get_category_items(category: str):
-    """Obtener la lista de palabras/imágenes de una categoría dada."""
-    # Placeholder - en un proyecto real, esto vendría de la base de datos
-    items = {
-        "animales": ["🐱", "🐶", "🐺", "🐯"],
-        "paises": ["🇪🇸", "🇺🇸", "🇲🇽", "🇯🇵"],
-        "ingles": ["cat", "dog", "house", "car"],
-        "figuras": ["🟢", "🔵", "🟡", "🔴"],
-        "frutas": ["🍎", "🍌", "🍇", "🍉"],
-    }
-    category_key = category.lower()
-    if category_key in items:
-        return items[category_key]
-    return []
+@router.get("", response_model=list[str])
+def list_categories():
+    return list(CATEGORIES)
+
+
+@router.get("/{category}", response_model=list[str])
+def get_category_items(category: str):
+    return list(CATEGORIES.get(category.lower(), ()))

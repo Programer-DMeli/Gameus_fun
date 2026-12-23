@@ -1,29 +1,21 @@
-import React from "react";
-
-interface CardProps {
-  id: number;
-  label: string;
-  flipped: boolean;
-  matched: boolean;
-  onFlip: (id: number) => void;
-}
-
-interface GameBoardProps {
-  cards: CardProps[];
-  onFlip: (id: number) => void;
-}
-
-export default function GameBoard({ cards, onFlip }: GameBoardProps) {
+export default function GameBoard({ cards, onFlip, disabled = false }) {
   return (
     <div className="game-board">
       {cards.map((card) => (
-        <div
+        <button
+          type="button"
           key={card.id}
+          aria-label={`Carta ${card.id + 1}: ${card.matched || card.flipped ? card.label : "oculta"}`}
+          aria-pressed={card.flipped || card.matched}
+          disabled={disabled || card.flipped || card.matched}
           className={`card ${card.matched ? "matched" : card.flipped ? "flipped" : ""}`}
           onClick={() => onFlip(card.id)}
         >
-          <span>{card.matched || card.flipped ? card.label : "📋"}</span>
-        </div>
+          <span className="card-inner" aria-hidden="true">
+            <span className="card-back">📋</span>
+            <span className="card-front">{card.label}</span>
+          </span>
+        </button>
       ))}
     </div>
   );
