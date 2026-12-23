@@ -50,9 +50,13 @@ export default function AccountDialog({ dialogRef, authenticate, pendingWord, on
         </label>
         <label>Contraseña
           <input type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required
-            maxLength={1024} value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
+            minLength={mode === "register" ? 15 : undefined} maxLength={1024}
+            aria-describedby={[mode === "register" && "password-guide", error && "account-error"].filter(Boolean).join(" ") || undefined}
+            aria-invalid={error ? true : undefined}
+            value={password} onChange={event => { setPassword(event.target.value); setError(""); }} disabled={busy} />
         </label>
-        {error && <p className="dictionary-auth-error" role="alert">{error}</p>}
+        {mode === "register" && <small id="password-guide">Utiliza al menos 15 caracteres.</small>}
+        {error && <p id="account-error" className="dictionary-auth-error" role="alert">{error}</p>}
         <button className="primary-button" type="submit" disabled={busy}>{busy ? "Conectando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</button>
       </form>
       <button type="button" className="dictionary-switch-account" disabled={busy}

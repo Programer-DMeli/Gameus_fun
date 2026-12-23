@@ -170,9 +170,10 @@ export default function PasskeysPanel({ account }) {
           </label>}
           <label>Contraseña actual
             <input type="password" autoComplete="current-password" required maxLength={1024} value={password}
-              onChange={event => setPassword(event.target.value)} disabled={busy} />
+              aria-invalid={error ? true : undefined} aria-describedby={error ? "passkey-error" : undefined}
+              onChange={event => { setPassword(event.target.value); setError(""); }} disabled={busy} />
           </label>
-          {error && <p className="dictionary-auth-error" role="alert">{error}</p>}
+          {error && <p id="passkey-error" className="dictionary-auth-error" role="alert">{error}</p>}
           <button className="primary-button" disabled={busy} type="submit">
             {busy ? "Confirmando…" : action?.type === "revoke" ? "Confirmar revocación" : "Registrar y verificar"}
           </button>

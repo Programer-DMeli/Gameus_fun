@@ -1,9 +1,9 @@
-fastapi
-uvicorn[standard]
-sqlalchemy
-psycopg2-binary
-redis
-pydantic
-python-dotenv
-pyjwt
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13
+redis==8.2.1
+pydantic==2.14.4
+python-dotenv==1.2.4
+pyjwt==2.15.1
 webauthn==3.1.0

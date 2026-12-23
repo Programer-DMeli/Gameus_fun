@@ -5,7 +5,7 @@ from app.application.use_cases.accounts import Accounts
 from app.application.use_cases.passkeys import Passkeys
 from app.domain.accounts.account import Account
 from app.domain.accounts.errors import (
-    AccountAlreadyExists, InvalidCredentials, PasskeyChallengeInvalid, PasskeyNotFound, PasskeyVerificationFailed,
+    AccountAlreadyExists, InvalidCredentials, PasskeyChallengeInvalid, PasskeyNotFound, PasskeyVerificationFailed, WeakPassword,
 )
 from app.domain.accounts.passkey import VerifiedCredential
 
@@ -87,15 +87,17 @@ class AccountsTest(unittest.TestCase):
     def test_password_upgrade_and_identity(self):
         self.assertEqual(self.accounts.login("old@example.invalid", "old").id, 1)
         self.assertEqual(self.repository.find_by_id(1).password_hash, "hash:old")
-        account = self.accounts.register("new@example.invalid", "new", "secret")
-        self.assertEqual(self.accounts.login(account.email, "secret"), account)
+        with self.assertRaises(WeakPassword):
+            self.accounts.register("weak@example.invalid", "weak", "short")
+        account = self.accounts.register("new@example.invalid", "new", "secret-for-test")
+        self.assertEqual(self.accounts.login(account.email, "secret-for-test"), account)
         with self.assertRaises(InvalidCredentials):
             self.accounts.login(account.email, "incorrect")
         with self.assertRaises(AccountAlreadyExists):
-            self.accounts.register(account.email, "other", "secret")
+            self.accounts.register(account.email, "other", "secret-for-test")
 
     def test_passkey_management_bound_to_account_and_session(self):
-        other = self.accounts.register("other@example.invalid", "other", "pass")
+        other = self.accounts.register("other@example.invalid", "other", "passphrase-for-test")
         passkeys = Passkeys(self.accounts, Credentials(), Challenges(), Verifier())
         with self.assertRaises(InvalidCredentials):
             passkeys.begin(1, "session", "Device", "incorrect")
@@ -110,7 +112,7 @@ class AccountsTest(unittest.TestCase):
         with self.assertRaises(PasskeyChallengeInvalid):
             passkeys.finish(1, "session", registration_id, options)
         with self.assertRaises(PasskeyNotFound):
-            passkeys.revoke(other.id, key.id, "pass")
+            passkeys.revoke(other.id, key.id, "passphrase-for-test")
         with self.assertRaises(InvalidCredentials):
             passkeys.revoke(1, key.id, "incorrect")
         revoked = passkeys.revoke(1, key.id, "old")

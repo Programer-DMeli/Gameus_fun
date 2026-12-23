@@ -1,6 +1,6 @@
 # Gameus — Planificación del MVP
 
-**Estado:** hitos 0, 1, 2, 3, 4 y 5 implementados y verificados. Queda pendiente el hito 6 de validación del MVP.
+**Estado:** hitos 0 a 6 implementados y verificados en el entorno local. El piloto gratuito está preparado y queda pendiente la participación real. La revisión de avisos residuales de imágenes base precederá a la exposición pública.
 
 ## 1. Visión y alcance
 
@@ -286,6 +286,19 @@ El [contrato HTTP](Contrato_HTTP.md) incluye las nuevas consultas, sesiones y op
 
 **Comprobación del hito 5.** Pasaron las cuatro pruebas independientes de cuentas y progreso, las dos pruebas integradas del hito y las regresiones de memoria, acertijos y vocabulario. En Edge con Playwright se verificaron la actividad de invitado y autenticada, las estadísticas, el aislamiento entre cuentas, la revocación de JWT, el historial persistido, el estado de error y reintento, los temas y la adaptación desde 320 hasta 1440 px. Se registró y revocó una llave WebAuthn mediante un autenticador virtual con verificación de usuario. Axe-core no detectó infracciones en las reglas ejecutadas, con los fondos degradados sujetos a comprobación manual de contraste.
 
+### Avance del hito 6
+
+- [x] Pruebas de regresión de los cuatro módulos y de la autenticación compartida, incluidas operaciones simultáneas, reanudación, persistencia, aislamiento personal y recuperación de errores.
+- [x] Auditoría de dependencias y actualización a Vite 8, React Router 7 y Node 24 en la compilación. Las auditorías npm y pip-audit finalizaron sin vulnerabilidades conocidas en los paquetes comprobados.
+- [x] Protección de las contraseñas anteriores mediante la migración idempotente `v005_hash_legacy_passwords`, contraseña mínima de 15 caracteres para nuevas cuentas, limitación de intentos de autenticación, respuestas de validación sin valores sensibles y cabeceras HTTP de protección.
+- [x] Verificación de teclado, táctil, temas, foco y movimiento reducido. Auditoría axe-core de seis rutas en ambos temas, con revisión de las relaciones de contraste de los textos y controles.
+- [x] Rendimiento medido en Edge con caché fría. En las rutas móviles emuladas, LCP máximo de 2,02 s y CLS inferior a 0,01 sobre las imágenes finales. API local con p95 de 13,9 ms o menos en las consultas evaluadas.
+- [x] Configuración reproducible con los cuatro servicios Compose, pruebas y procedimiento local documentados en [Validacion_MVP.md](Validacion_MVP.md).
+- [x] [Piloto gratuito](Piloto_MVP.md) con tareas, cuestionario voluntario e indicadores agregados de actividad y retorno comprobados.
+- [ ] Recoger observaciones de participantes reales y sus respuestas durante el piloto.
+
+La prueba técnica cubre los criterios funcionales del MVP. Las 28 pruebas unitarias e integradas pasaron y se verificó la persistencia de sesiones, resultados y revocación tras recrear servicios y reiniciar PostgreSQL. Se aplicaron parches disponibles en las imágenes Nginx y Redis. Los avisos residuales de paquetes de las imágenes base se registran en el informe de validación. Las mediciones de recurrencia e interés por Plus comenzarán con la participación real.
+
 ### Verificación funcional
 
 - [x] El frontend genera su compilación de Vite y Nginx la sirve en `http://localhost:5173`.
@@ -296,7 +309,7 @@ El [contrato HTTP](Contrato_HTTP.md) incluye las nuevas consultas, sesiones y op
 - [x] Los volúmenes almacenan correctamente resultados y sesiones; las partidas activas se pueden reanudar durante el TTL.
 - [x] PostgreSQL conserva el resultado una sola vez por intento o sesión completada y el progreso coincide con los datos guardados.
 - [x] Se puede jugar con teclado y táctil; están disponibles los temas, el foco visible y el movimiento reducido.
-- [ ] El MVP funciona gratuitamente. Se puede medir el uso recurrente y el interés por el futuro plan Plus sin comprometer los datos personales.
+- [x] El MVP funciona gratuitamente. Se puede medir el uso recurrente y el interés por el futuro plan Plus sin comprometer los datos personales.
 
 ### Comandos de comprobación con Docker Compose
 

@@ -7,7 +7,7 @@ from app.adapters.outbound.security.passwords import hash_password
 def upgrade(connection):
     rows = connection.execute(text(
         "SELECT id, hashed_password FROM users "
-        "WHERE hashed_password NOT LIKE 'pbkdf2_sha256$%' FOR UPDATE"
+        "WHERE NOT starts_with(hashed_password, 'pbkdf2_sha256$') FOR UPDATE"
     )).all()
     for user_id, password in rows:
         connection.execute(

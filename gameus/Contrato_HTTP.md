@@ -1,4 +1,4 @@
-# Contrato HTTP de memoria, acertijos, diccionario, cuentas y progreso (hitos 0 a 5)
+# Contrato HTTP de memoria, acertijos, diccionario, cuentas y progreso (hitos 0 a 6)
 
 La aplicación consume rutas relativas a `/api`. La API directa se encuentra en `http://localhost:8000` y su documentación interactiva en [/docs](http://localhost:8000/docs).
 
@@ -231,12 +231,13 @@ El navegador envía la información de la credencial pública al servidor. La cl
 
 | Estado | Significado |
 |---|---|
-| 400 | Categoría, índice u opción de acertijo inválida, cuenta duplicada, desafío WebAuthn vencido, reutilizado o credencial no verificable. |
+| 400 | Categoría, índice u opción de acertijo inválida, cuenta duplicada, contraseña de registro menor de 15 caracteres, desafío WebAuthn vencido, reutilizado o credencial no verificable. |
 | 401 | Credenciales incorrectas, token Bearer inválido, expirado o revocado, o acceso sin autenticación a operaciones personales. |
 | 403 | Acceso a una partida o intento de otra cuenta. |
 | 404 | Sesión, acertijo, intento, colección, palabra o llave de acceso propia inexistente, o sesión de memoria expirada. |
 | 409 | Partida incompleta, conflicto temporal de actualización, intento ya completado con otra respuesta, biblioteca vacía para repasar o credencial WebAuthn duplicada. |
-| 422 | Formato de solicitud inválido. |
+| 422 | Formato de solicitud inválido. El detalle omite los valores de entrada, incluidos datos sensibles. |
+| 429 | Límite temporal de intentos de autenticación. La cabecera `Retry-After` indica los segundos de espera. |
 | 503 | PostgreSQL o Redis temporalmente no disponibles. |
 
 El cuerpo de los errores de aplicación contiene `detail`. Si una solicitud de movimiento falla, conviene consultar el estado de la partida antes de volver a jugar. Si falla el registro del resultado, puede repetirse `POST /api/scores` con el mismo identificador. Para acertijos se consulta `GET /api/riddles/status/{attempt_id}` tras una respuesta HTTP incierta y se puede reenviar la misma opción cuando el intento permanece pendiente.
@@ -252,7 +253,8 @@ El cuerpo de los errores de aplicación contiene `detail`. Si una solicitud de m
 - El adaptador PostgreSQL bloquea la fila del intento al responder, confirma la selección, corrección y finalización en una única transacción y utiliza el identificador primario del intento para garantizar un único resultado.
 - El dominio de vocabulario y sus puertos reutilizan el motor de memoria. Las tablas `vocabulary_collections`, `vocabulary_words` y `saved_words` almacenan el catálogo y la biblioteca personal. La clave primaria conjunta de `saved_words` garantiza la unicidad.
 - La migración `v003_vocabulary` incorpora las colecciones iniciales y añade `mode` y `word_ids` a la tabla `scores`. Los resultados anteriores reciben los valores por defecto correspondientes a memoria. Las sesiones antiguas con cartas de la misma etiqueta se pueden seguir recuperando.
-- Las cuentas nuevas utilizan hash PBKDF2 con sal. Las contraseñas de cuentas anteriores se actualizan al autenticar correctamente a sus titulares.
+- Las cuentas nuevas utilizan PBKDF2 con SHA-256, sal aleatoria y 600.000 iteraciones. La migración idempotente `v005_hash_legacy_passwords` protege las credenciales de las cuentas anteriores durante el arranque. La contraseña de registro requiere al menos 15 caracteres. Las cuentas previas conservan su contraseña vigente.
+- Las operaciones de alta, inicio de sesión y confirmación para llaves tienen límites temporales de 60 segundos en Redis. El inicio de sesión admite 10 intentos por correo normalizado y 60 por cliente, el registro 30 por cliente y la confirmación 10 por cuenta. Los límites incluyen intentos correctos e incorrectos. El servidor aplica `Cache-Control: no-store` en la API.
 - Los dominios de cuentas y progreso, sus puertos de aplicación y los adaptadores PostgreSQL, Redis y WebAuthn mantienen las reglas independientes de la infraestructura. La migración `v004_progress` incorpora la fecha de finalización nullable y los índices de historial personal.
 - La tabla `passkey_credentials` conserva el ID único de credencial, la clave pública, contador de firmas, propietario y fechas de registro y revocación. Redis guarda los desafíos efímeros y los identificadores de sesión revocados.
 - Configurar `SECRET_KEY` con un valor aleatorio estable de al menos 32 bytes en el archivo `.env` ignorado por Git. Si falta o es demasiado corto, se usa una clave temporal aleatoria y las sesiones expirarán al reiniciar el backend. La clave local se renovó durante el hito 5 y es necesario iniciar sesión nuevamente.
@@ -269,9 +271,12 @@ Get-Content -Raw backend/tests/test_game_flow.py | docker compose exec -T backen
 Get-Content -Raw backend/tests/test_riddle_flow.py | docker compose exec -T backend python -
 Get-Content -Raw backend/tests/test_vocabulary_flow.py | docker compose exec -T backend python -
 Get-Content -Raw -Encoding UTF8 backend/tests/test_progress_flow.py | docker compose exec -T backend python -
+Get-Content -Raw -Encoding UTF8 backend/tests/test_security_flow.py | docker compose exec -T backend python -
 ```
 
 Las pruebas integradas crean cuentas y resultados de prueba en los servicios activos. Comprueban las cinco categorías de memoria, los doce acertijos y las tres colecciones de vocabulario, además de los errores recuperables, la autenticación, la propiedad de partidas e intentos, las respuestas ocultas, la biblioteca personal, las solicitudes concurrentes, los indicadores de progreso, la revocación de sesiones y la propiedad de desafíos WebAuthn.
+
+La [validación del MVP](Validacion_MVP.md) documenta la auditoría de seguridad, accesibilidad, rendimiento y configuración. El [piloto gratuito](Piloto_MVP.md) utiliza el progreso existente para evaluar actividad agregada y un cuestionario voluntario para conocer el interés por Plus.
 
 Para ejecutar las pruebas independientes de infraestructura:
 
